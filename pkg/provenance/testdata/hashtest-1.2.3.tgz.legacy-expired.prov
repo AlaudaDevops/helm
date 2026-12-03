@@ -1,0 +1,21 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v1
+description: Test chart versioning
+name: hashtest
+version: 1.2.3
+
+...
+files:
+  hashtest-1.2.3.tgz: sha256:c6841b3a895f1444a6738b5d04564a57e860ce42f8519c3be807fb6d9bee7888
+-----BEGIN PGP SIGNATURE-----
+
+wsBcBAEBCgAQBQJeDTKACRDlyC0fwtZfvAAAlEQIAIsaTbfDfMRCc5ydY0CSZTkU
+PRA6SSDdfgD0DiNAJz/vNvDWXwfplXVkgWKYZ/AjdUwYpoSOL1ZaE92B2W72Qem1
+gG8bmtaPTjo1JTCzJvlXbjCCcmBxb5L63hY8hPeCjwy5oOs2zvg2ghDl/f61vDKC
+H/4jJeocXiS9q8hg/GNVhMKx2/3pIuh2lY1jmlmTN0bN1e+av+B60FCunlgViWHi
+sRXdXckx4DfyjUvTVrhEQV9w1vn+/v1R3h03HNc5zNoRX5zUhUwaMGBc4qxXsicJ
+TNmXVGwP85Lguyp12UlX8WuyyzJaPExOvt5HeSNq7f+rCUsP2ZAzkrVMLvwR4l8=
+=QMWf
+-----END PGP SIGNATURE-----
