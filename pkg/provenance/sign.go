@@ -24,10 +24,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
+	pgperrors "github.com/ProtonMail/go-crypto/openpgp/errors"
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/pkg/errors"
-	"golang.org/x/crypto/openpgp"           //nolint
-	"golang.org/x/crypto/openpgp/clearsign" //nolint
-	"golang.org/x/crypto/openpgp/packet"    //nolint
 	"sigs.k8s.io/yaml"
 
 	hapi "helm.sh/helm/v3/pkg/chart"
@@ -312,11 +313,19 @@ func (s *Signatory) decodeSignature(filename string) (*clearsign.Block, error) {
 
 // verifySignature verifies that the given block is validly signed, and returns the signer.
 func (s *Signatory) verifySignature(block *clearsign.Block) (*openpgp.Entity, error) {
-	return openpgp.CheckDetachedSignature(
+	entity, err := openpgp.CheckDetachedSignature(
 		s.KeyRing,
-		bytes.NewBuffer(block.Bytes),
+		bytes.NewReader(block.Bytes),
 		block.ArmoredSignature.Body,
+		&defaultPGPConfig,
 	)
+	// Expiration has never been part of provenance verification. The library
+	// reports it only after the signature itself has been verified and the key
+	// has been found not to be revoked.
+	if errors.Is(err, pgperrors.ErrKeyExpired) || errors.Is(err, pgperrors.ErrSignatureExpired) {
+		return entity, nil
+	}
+	return entity, err
 }
 
 func messageBlock(chartpath string) (*bytes.Buffer, error) {
@@ -397,7 +406,27 @@ func loadKeyRing(ringpath string) (openpgp.EntityList, error) {
 		return nil, err
 	}
 	defer f.Close()
-	return openpgp.ReadKeyRing(f)
+	ring, err := openpgp.ReadKeyRing(f)
+	if err != nil {
+		return nil, err
+	}
+	allowUndeclaredUsage(ring)
+	return ring, nil
+}
+
+// allowUndeclaredUsage lets primary keys whose self-signature declares no key
+// usage, as older OpenPGP tools create, be used to verify signatures. The
+// library ignores such keys otherwise.
+func allowUndeclaredUsage(ring openpgp.EntityList) {
+	for _, entity := range ring {
+		for _, identity := range entity.Identities {
+			if sig := identity.SelfSignature; sig != nil && !sig.FlagsValid {
+				sig.FlagsValid = true
+				sig.FlagCertify = true
+				sig.FlagSign = true
+			}
+		}
+	}
 }
 
 // DigestFile calculates a SHA256 hash (like Docker) for a given file.
